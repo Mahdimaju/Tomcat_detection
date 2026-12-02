@@ -165,6 +165,19 @@
   background: #e9eef3;
 }
 
+.leaflet-tile-pane {
+  filter: saturate(0.32) brightness(1.04) contrast(0.95);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .leaflet-div-icon {
   background: transparent;
   border: none;
