@@ -1,5 +1,4 @@
 import crypto from "node:crypto";
-import { cookies } from "next/headers";
 
 export const ADMIN_COOKIE_NAME = "rt_admin_session";
 const MAX_IMAGE_BYTES = 1_048_576; // 1 MB
@@ -215,6 +214,7 @@ export function verifyAdminSessionToken(token: string | undefined): boolean {
 }
 
 export async function isAdminAuthenticated(): Promise<boolean> {
+  const { cookies } = await import("next/headers");
   const store = await cookies();
   const token = store.get(ADMIN_COOKIE_NAME)?.value;
   return verifyAdminSessionToken(token);

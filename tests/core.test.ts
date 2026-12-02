@@ -16,7 +16,7 @@ import {
   stripJpegExif,
   verifyAdminSessionToken,
 } from "../lib/security.ts";
-import { escapeCsvCell } from "../app/api/admin/export/route.ts";
+import { escapeCsvCell, reportsToGeoJson } from "../lib/export-utils.ts";
 import type { PublicReport } from "../lib/types.ts";
 
 test("18 Puskesmas Banjarmasin dataset lengkap dan valid", () => {
