@@ -40,8 +40,6 @@ export function DetailBottomSheet({
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    setExpanded(false);
-    setZoomPhotoUrl(null);
     if (entity) {
       requestAnimationFrame(() => closeBtnRef.current?.focus());
     }

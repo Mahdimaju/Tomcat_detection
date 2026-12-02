@@ -80,23 +80,26 @@ export function ReportForm() {
 
   // Muat draf foto + hasil AI jika pengguna datang dari /cek-serangga
   useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(PENDING_REPORT_DRAFT_KEY);
-      if (!raw) return;
-      const draft = JSON.parse(raw) as PendingScanDraft;
-      if (draft.photoDataUrl) {
-        setPhotoDataUrl(draft.photoDataUrl);
-        setPhotoSizeKb(draft.sizeKb);
-        setAiDraft({
-          isTomcat: draft.aiIsTomcat,
-          confidence: draft.aiConfidence,
-          label: draft.aiLabel,
-        });
+    const raf = requestAnimationFrame(() => {
+      try {
+        const raw = sessionStorage.getItem(PENDING_REPORT_DRAFT_KEY);
+        if (!raw) return;
+        const draft = JSON.parse(raw) as PendingScanDraft;
+        if (draft.photoDataUrl) {
+          setPhotoDataUrl(draft.photoDataUrl);
+          setPhotoSizeKb(draft.sizeKb);
+          setAiDraft({
+            isTomcat: draft.aiIsTomcat,
+            confidence: draft.aiConfidence,
+            label: draft.aiLabel,
+          });
+        }
+        sessionStorage.removeItem(PENDING_REPORT_DRAFT_KEY);
+      } catch {
+        // Abaikan jika sessionStorage tidak tersedia
       }
-      sessionStorage.removeItem(PENDING_REPORT_DRAFT_KEY);
-    } catch {
-      // Abaikan jika sessionStorage tidak tersedia
-    }
+    });
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const updateCoords = (nextLat: number, nextLng: number) => {

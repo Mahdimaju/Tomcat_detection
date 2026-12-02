@@ -83,9 +83,22 @@ export function RadarDashboard() {
     lng: number;
     zoom?: number;
     seq: number;
-  } | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const focusSeq = useRef(0);
+  } | null>(() => {
+    const lat = Number(searchParams.get("lat"));
+    const lng = Number(searchParams.get("lng"));
+    if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
+      return { lat, lng, zoom: 15, seq: 1 };
+    }
+    return null;
+  });
+  const [toast, setToast] = useState<string | null>(() => {
+    if (searchParams.get("submitted") !== "1") return null;
+    return searchParams.get("verified") === "1"
+      ? "Laporan diterima dan langsung tampil di peta."
+      : "Laporan diterima dengan status Menunggu Verifikasi moderator.";
+  });
+  const [reloadSeq, setReloadSeq] = useState<number>(0);
+  const focusSeq = useRef(1);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -97,53 +110,50 @@ export function RadarDashboard() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Tangkap feedback dari redirect /lapor atau deep-link koordinat ?lat=&lng=
+  const fetchReports = useCallback(() => {
+    setReloadSeq((n) => n + 1);
+  }, []);
+
   useEffect(() => {
-    const submitted = searchParams.get("submitted");
-    const autoVerified = searchParams.get("verified");
-    if (submitted === "1") {
-      showToast(
-        autoVerified === "1"
-          ? "Laporan diterima dan langsung tampil di peta."
-          : "Laporan diterima dengan status Menunggu Verifikasi moderator."
-      );
-    }
+    const controller = new AbortController();
+    let active = true;
 
-    const lat = Number(searchParams.get("lat"));
-    const lng = Number(searchParams.get("lng"));
-    if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
-      focusSeq.current += 1;
-      setFocusCoords({ lat, lng, zoom: 15, seq: focusSeq.current });
-    }
-  }, [searchParams, showToast]);
-
-  const fetchReports = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
+    async function load() {
       const params = new URLSearchParams({ days: String(days) });
       if (kecamatan) params.set("kecamatan", kecamatan);
       if (category !== "all") params.set("category", category);
 
-      const res = await fetch(`/api/reports?${params.toString()}`, {
-        cache: "no-store",
-      });
-      if (!res.ok) throw new Error("Gagal mengambil data laporan.");
-      const data = (await res.json()) as ReportsApiResponse;
-      setReports(data.reports);
-      setSprayLogs(data.spray_logs);
-      setZones(data.zones);
-      setHasDemoData(data.has_demo_data);
-    } catch {
-      setError("Tidak dapat memuat data peta saat ini. Periksa koneksi Anda lalu coba lagi.");
-    } finally {
-      setLoading(false);
+      try {
+        const res = await fetch(`/api/reports?${params.toString()}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error("Gagal mengambil data laporan.");
+        const data = (await res.json()) as ReportsApiResponse;
+        if (!active) return;
+        setReports(data.reports);
+        setSprayLogs(data.spray_logs);
+        setZones(data.zones);
+        setHasDemoData(data.has_demo_data);
+        setError(null);
+      } catch (err) {
+        if (!active || (err instanceof DOMException && err.name === "AbortError")) {
+          return;
+        }
+        setError(
+          "Tidak dapat memuat data peta saat ini. Periksa koneksi Anda lalu coba lagi."
+        );
+      } finally {
+        if (active) setLoading(false);
+      }
     }
-  }, [days, kecamatan, category]);
 
-  useEffect(() => {
-    fetchReports();
-  }, [fetchReports]);
+    load();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [days, kecamatan, category, reloadSeq]);
 
   const requestGps = useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -626,6 +636,7 @@ export function RadarDashboard() {
 
       {/* Bottom Sheet Detail Pin */}
       <DetailBottomSheet
+        key={selectedId ?? "closed"}
         entity={selected}
         userLocation={userLocation}
         onClose={() => setSelected(null)}

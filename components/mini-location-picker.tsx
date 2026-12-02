@@ -18,6 +18,7 @@ export function MiniLocationPicker({
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
   const onChangeRef = useRef(onChange);
+  const initialCoordsRef = useRef<[number, number]>([lat, lng]);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -26,9 +27,10 @@ export function MiniLocationPicker({
   useEffect(() => {
     const el = containerRef.current;
     if (!el || mapRef.current) return;
+    const [initLat, initLng] = initialCoordsRef.current;
 
     const map = L.map(el, {
-      center: [lat, lng],
+      center: [initLat, initLng],
       zoom: 15,
       minZoom: 12,
       maxZoom: 18,
@@ -53,7 +55,7 @@ export function MiniLocationPicker({
       </div>`,
     });
 
-    const marker = L.marker([lat, lng], {
+    const marker = L.marker([initLat, initLng], {
       icon: pinIcon,
       draggable: true,
       title: "Geser pin lokasi temuan",

@@ -71,9 +71,7 @@ export function AdminPortalClient() {
   const [areaName, setAreaName] = useState("");
   const [sprayKec, setSprayKec] = useState<Kecamatan>("Banjarmasin Tengah");
   const [agency, setAgency] = useState<string>(AGENCY_PRESETS[0]);
-  const [sprayDate, setSprayDate] = useState<string>(() =>
-    new Date().toISOString().slice(0, 16)
-  );
+  const [sprayDate, setSprayDate] = useState<string>("");
   const [sprayLat, setSprayLat] = useState<string>(
     String(KECAMATAN_CENTERS["Banjarmasin Tengah"].lat)
   );
@@ -119,6 +117,7 @@ export function AdminPortalClient() {
           using_default_dev_password?: boolean;
         };
         if (!active) return;
+        setSprayDate(new Date().toISOString().slice(0, 16));
         setAuthenticated(Boolean(data.authenticated));
         setUsingDevDefault(Boolean(data.using_default_dev_password));
         if (data.authenticated) {
@@ -208,7 +207,9 @@ export function AdminPortalClient() {
           area_name: areaName.trim(),
           kecamatan: sprayKec,
           agency: agency.trim(),
-          sprayed_at: new Date(sprayDate).toISOString(),
+          sprayed_at: sprayDate
+            ? new Date(sprayDate).toISOString()
+            : new Date().toISOString(),
           lat: Number(sprayLat),
           lng: Number(sprayLng),
           notes: sprayNotes.trim(),

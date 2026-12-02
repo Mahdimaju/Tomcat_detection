@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
   DEFAULT_CENTER,
   PUSKESMAS_BANJARMASIN,
@@ -61,8 +61,21 @@ const PREVENTION_ITEMS = [
 
 const CHECKLIST_STORAGE_KEY = "radartomcat_p3k_checklist_v1";
 
+function subscribeOnline(cb: () => void) {
+  window.addEventListener("online", cb);
+  window.addEventListener("offline", cb);
+  return () => {
+    window.removeEventListener("online", cb);
+    window.removeEventListener("offline", cb);
+  };
+}
+
 export function P3kClient() {
-  const [online, setOnline] = useState<boolean>(true);
+  const online = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true
+  );
   const [showAllPuskesmas, setShowAllPuskesmas] = useState<boolean>(false);
   const [puskesmasList, setPuskesmasList] = useState<Puskesmas[]>(() =>
     sortNearestPuskesmas(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng, 5)
@@ -74,26 +87,18 @@ export function P3kClient() {
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
 
   useEffect(() => {
-    setOnline(navigator.onLine);
-    const onOnline = () => setOnline(true);
-    const onOffline = () => setOnline(false);
-    window.addEventListener("online", onOnline);
-    window.addEventListener("offline", onOffline);
-
-    try {
-      const saved = localStorage.getItem(CHECKLIST_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) setCheckedIds(parsed.map(String));
+    const raf = requestAnimationFrame(() => {
+      try {
+        const saved = localStorage.getItem(CHECKLIST_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) setCheckedIds(parsed.map(String));
+        }
+      } catch {
+        // Abaikan bila localStorage tidak tersedia
       }
-    } catch {
-      // Abaikan bila localStorage tidak tersedia
-    }
-
-    return () => {
-      window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", onOffline);
-    };
+    });
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   const loadNearest = useCallback(
