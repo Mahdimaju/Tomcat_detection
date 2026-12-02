@@ -161,7 +161,7 @@ export function sanitizeImageDataUrl(input: string | null | undefined): {
     };
   }
   const mime = match[1];
-  let buf = Buffer.from(match[2], "base64");
+  let buf: Buffer = Buffer.from(match[2], "base64");
   if (buf.length === 0) {
     return { ok: false, dataUrl: null, error: "File gambar kosong." };
   }
