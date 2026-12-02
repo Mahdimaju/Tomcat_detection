@@ -101,4 +101,7 @@ test("computeZoneSummaries dan escapeCsvCell mencegah formula injection", () => 
   assert.equal(tengah?.level, "rawan");
   assert.equal(utara?.level, "aman");
   assert.equal(escapeCsvCell("=CMD()"), "'=CMD()");
+  const geo = reportsToGeoJson(sample);
+  assert.equal(geo.type, "FeatureCollection");
+  assert.deepEqual(geo.features[0]?.geometry.coordinates, [114.5944, -3.3186]);
 });

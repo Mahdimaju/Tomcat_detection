@@ -3,7 +3,7 @@ import {
   KECAMATAN_CENTERS,
   KECAMATAN_LIST,
   PUSKESMAS_BANJARMASIN,
-} from "./banjarmasin";
+} from "./banjarmasin.ts";
 import type { Kecamatan, PublicReport, Puskesmas, ZoneSummary } from "./types";
 
 const EARTH_RADIUS_KM = 6371.0088;
